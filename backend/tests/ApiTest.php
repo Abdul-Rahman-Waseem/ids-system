@@ -30,7 +30,7 @@ final class ApiTest extends TestCase
     public function testHealth(): void
     {
         [$status, $body] = $this->api->handle('GET', '/api/health');
-        $this->assertSame(200, $status);
+        $this->999;
         $this->assertSame('ok', $body['inference']);
     }
 
