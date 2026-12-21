@@ -1,0 +1,8 @@
+.env
+node_modules/
+.next/
+backend/vendor/
+backend/build/
+*.sqlite
+__pycache__/
+.venv/

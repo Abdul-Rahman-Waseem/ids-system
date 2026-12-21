@@ -1,0 +1,42 @@
+# Start everything:  docker compose up -d --build
+services:
+  inference:
+    build: ./inference
+    image: ids-inference:${VERSION:-1.0.0}
+    environment:
+      MODEL_PATH: ${MODEL_PATH:-/model/model_bundle.joblib}
+    volumes:
+      - ${MODEL_DIR:-./model}:/model:ro
+    networks: [ids-net]
+
+  backend:
+    build: ./backend
+    image: ids-backend:${VERSION:-1.0.0}
+    environment:
+      DB_PATH: ${DB_PATH:-/data/app.sqlite}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      INFERENCE_URL: ${INFERENCE_URL:-http://inference:8000}
+    depends_on: [inference]
+    ports:
+      - "${BACKEND_PORT:-8080}:80"
+    volumes:
+      - db-data:/data
+    networks: [ids-net]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    image: ids-frontend:${VERSION:-1.0.0}
+    depends_on: [backend]
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    networks: [ids-net]
+
+networks:
+  ids-net:
+    driver: bridge
+
+volumes:
+  db-data:

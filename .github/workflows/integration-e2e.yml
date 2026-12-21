@@ -1,0 +1,63 @@
+name: Integration E2E
+
+# Full-stack quality gate: runs on every change to either tier.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env
+        run: cp .env.example .env
+
+      - name: Build and start all containers
+        run: docker compose up -d --build
+
+      - name: Run E2E tests
+        run: bash tests/e2e.sh
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  # Only runs if every E2E assertion passed. A failed e2e job skips this job.
+  deploy:
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build, tag (vX.Y.Z + latest) and push images
+        run: |
+          cp .env.example .env
+          VERSION="v$(cat VERSION)"
+          REPO="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker compose build
+          for svc in inference backend frontend; do
+            docker tag ids-$svc:$(cat VERSION) $REPO-$svc:$VERSION
+            docker tag ids-$svc:$(cat VERSION) $REPO-$svc:latest
+            docker push $REPO-$svc:$VERSION
+            docker push $REPO-$svc:latest
+          done
