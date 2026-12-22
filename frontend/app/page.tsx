@@ -54,7 +54,7 @@ export default function Home() {
 
   return (
     <main>
-      <h1>Network Intrusion Detection</h1>
+      <h1>Network Intrusion Detection System</h1>
 
       <section>
         <h2>Account</h2>
