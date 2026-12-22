@@ -50,3 +50,22 @@ git branch develop && git checkout -b feature/example develop
 
 ## Image tags
 Images are built as `ids-backend:1.0.0`, `ids-frontend:1.0.0`, `ids-inference:1.0.0` (from `VERSION`). On `main`, the deploy job pushes `vX.Y.Z` and `latest` tags to GHCR. Bump `VERSION` to release.
+
+## Deploy on AWS EC2 (Module 4)
+```bash
+# on the EC2 instance (Ubuntu), after cloning the repo
+bash scripts/ec2-setup.sh        # swap + Docker + Ansible; then log out and back in
+cp .env.example .env             # then edit these three lines, using the instance's public IP:
+#   FRONTEND_PORT=80
+#   NEXT_PUBLIC_API_URL=http://<EC2_PUBLIC_IP>:8080
+#   CORS_ORIGIN=http://<EC2_PUBLIC_IP>
+docker compose up -d --build
+```
+Security group inbound rules: 22 (your IP only), 80 (anywhere), 8080 (anywhere).
+
+## Ansible monitoring tools (Module 5)
+Run on the EC2 instance while the containers are up:
+```bash
+cd ansible
+ansible-playbook install_monitoring.yml     # 1st run: changed; 2nd run: changed=0 (idempotent)
+```
